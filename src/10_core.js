@@ -50,15 +50,18 @@ class Frac {
 }
 const F = (n, d = 1) => new Frac(n, d);
 const SYM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-// an orb, as ROUNDS writes it: '+5', '-2x', '*6', '/3' (its label: "+5", "−2x", "×6", "÷3"). + and − carry a number
-// or an x-term; × and ÷ a number only
+// an orb, as ROUNDS writes it: '+5', '-2x', '*6', '/3', '*-2' (its label: "+5", "−2x", "×6", "÷3", "×(−2)"). + and −
+// carry a number or an x-term; × and ÷ a number only, which may be negative (neg: "×(−2)", the user's round 5)
 function parseOp(s) {
-  const k = s[0], x = s.endsWith('x'), body = s.slice(1, x ? -1 : undefined), n = body === '' && x ? 1 : parseInt(body, 10);
+  const k = s[0], x = s.endsWith('x'), neg = (k === '*' || k === '/') && s[1] === '-';
+  const body = s.slice(neg ? 2 : 1, x ? -1 : undefined), n = body === '' && x ? 1 : parseInt(body, 10);
   if (!SYM[k] || !(n > 0) || (x && (k === '*' || k === '/'))) throw new Error(`no such orb: ${s} (×0 / ÷0 are never offered)`);
-  const layer = k === '+' || k === '-' ? { t: 'add', x, v: F(k === '-' ? -n : n) } : { t: 'mul', v: k === '*' ? F(n) : F(1, n) };
-  return { k, n, x, sym: SYM[k], label: SYM[k] + (x ? (n === 1 ? '' : n) + 'x' : n), layer };
+  const sn = neg ? -n : n;
+  const layer = k === '+' || k === '-' ? { t: 'add', x, v: F(k === '-' ? -n : n) } : { t: 'mul', v: k === '*' ? F(sn) : F(1, sn) };
+  return { k, n, x, neg, sym: SYM[k], label: SYM[k] + (x ? (n === 1 ? '' : n) + 'x' : neg ? `(−${n})` : n), layer };
 }
-// an equation as ROUNDS writes it ("5x + 3 = 2x + 12", "3(x + 2) = 2x + 10", "x/2 + 3 = x/3 + 4"; − or - for minus).
+// an equation as ROUNDS writes it ("5x + 3 = 2x + 12", "3(x + 2) = 2x", "x/2 = x - 3", "(x + 4)/3 = x/2"; − or - for
+// minus). A bracket over a number ("(x + 4)/3") is a bracket whose number in front is a fraction (1/3).
 // Its terms get their keys: L0, L1… on the left, R0, R1… on the right, L0a, L0b… inside a bracket
 function parseEq(src) {
   const toks = src.replace(/−/g, '-').match(/\d+|[x()+\-=/]|\S/g) || [];
@@ -70,7 +73,7 @@ function parseEq(src) {
   function term(id, sign) {
     const has = isNum(peek()), n = has ? num() : 1;
     if (peek() === 'x') { next(); return { k: 'x', c: F(sign * n, over()), id }; }
-    if (peek() === '(') { next(); const items = side(id, ')'); next(); return { k: 'g', m: F(sign * n), items, id }; }
+    if (peek() === '(') { next(); const items = side(id, ')'); next(); return { k: 'g', m: F(sign * n, over()), items, id }; }
     if (!has) fail('a term');
     return { k: 'n', c: F(sign * n, over()), id };
   }
@@ -164,31 +167,28 @@ function findWay(R, eq, labels, most) {
   const rank = (o) => { const i = R.way.indexOf(LABEL_SRC(o.label)); return i < 0 ? R.way.length : i; };
   return findPath(eq, ops.map((o, i) => [o, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((p) => p[0]), most);
 }
-const LABEL_SRC = (l) => ({ '+': '+', '−': '-', '×': '*', '÷': '/' }[l[0]] || l[0]) + l.slice(1); // "−2x" → '-2x'
+const LABEL_SRC = (l) => ({ '+': '+', '−': '-', '×': '*', '÷': '/' }[l[0]] || l[0]) + l.slice(1).replace(/[()]/g, '').replace('−', '-'); // "−2x" → '-2x', "×(−2)" → '*-2'
 
-// ---------- the six rounds (the user's table, 4 Dec 2026): variables on both sides, easy to hard. Each is solved in
-// volleys: a volley fills the cannon's sockets (1 or 2) and fires them; x on both sides needs up to 3 shots, so most
-// rounds take two volleys. A round that one orb can't solve opens on the two-socket cannon (review, 4 Dec 2026: "yha
-// 2 orbs hongi na, ek se toh ni ho paega"): first two orbs gather the x-terms on one side and the numbers on the other
-// ("5x + 3 = 2x + 12" → "3x = 9"), then one orb frees x (÷3). A volley that leaves x still caged is a good step when x
-// can still be freed with the orbs left in the remaining volleys; otherwise x is still trapped (one retry, then the
-// game shows the way).
+// ---------- the six rounds (the user's table, 4 Dec 2026, second set): variables on both sides, each solved in TWO
+// steps, so every round is one volley on the two-socket cannon (review, 4 Dec 2026: "yha 2 orbs hongi na, ek se toh
+// ni ho paega"): the player loads two orbs, 1 then 2, and one FIRE frees x. A miss gets one retry of the volley; a
+// second miss and the game shows the way. Any order of two orbs that frees x is accepted (round 2: −2 then −3x too).
 //   eq: as it reads; volleys: sockets per volley; way: the textbook way (shown after a second miss); balls: the 8
-//   orbs in the tray (each fires once: used orbs stay gone for the rest of the round); guide: the tutorial's orb.
+//   orbs in the tray (each fires once); guide: the tutorial's orbs, in socket order.
 // The levels are never named on screen (the user, 25 Nov 2026: no "Level 2" banner) ----------
 const ROUNDS = [
-  // 1) variables on both sides, basic: take 2x from both sides → x = 5
-  { eq: '3x = 2x + 5', volleys: [1], way: ['-2x'], balls: ['+2x', '-2x', '+5', '-5', '-3x', '+3x', '/2', '/3'], guide: ['-2x'] },
-  // 2) variables and constants on both sides: −2x, −3 → 3x = 9, then ÷3 → x = 3
-  { eq: '5x + 3 = 2x + 12', volleys: [2, 1], way: ['-2x', '-3', '/3'], balls: ['-3', '+2x', '/3', '-2x', '+3', '-5x', '*3', '-12'] },
-  // 3) the greater x-coefficient on the right: take the smaller (2x), +3 → 12 = 2x, then ÷2 → 6 = x, so x = 6
-  { eq: '2x + 9 = 4x - 3', volleys: [2, 1], way: ['-2x', '+3', '/2'], balls: ['-4x', '+3', '-2x', '/2', '-9', '+2x', '-3', '*2'] },
-  // 4) a negative answer: −5x, −2 → −6 = 2x, then ÷2 → −3 = x, so x = −3
-  { eq: '5x - 4 = 7x + 2', volleys: [2, 1], way: ['-5x', '-2', '/2'], balls: ['+4', '-7x', '/2', '-2', '-5x', '+2', '*2', '+5x'] },
-  // 5) opening brackets: −2x opens the bracket (3x + 6 − 2x) → x + 6 = 10, then −6 → x = 4
-  { eq: '3(x + 2) = 2x + 10', volleys: [2], way: ['-2x', '-6'], balls: ['-2', '-6', '/3', '+2x', '-2x', '+6', '-10', '*3'] },
-  // 6) fractional coefficients: ×6 (the LCM of 2 and 3) → 3x + 18 = 2x + 24, −2x → x + 18 = 24, then −18 → x = 6
-  { eq: 'x/2 + 3 = x/3 + 4', volleys: [2, 1], way: ['*6', '-2x', '-18'], balls: ['*2', '-18', '*6', '-2x', '-3', '*3', '+2x', '/6'] },
+  // 1) −3x → 2x = 8, then ÷2 → x = 4
+  { eq: '5x = 3x + 8', volleys: [2], way: ['-3x', '/2'], balls: ['+3x', '-3x', '-8', '/5', '+8', '/2', '-5x', '*2'], guide: ['-3x', '/2'] },
+  // 2) −3x → 7 = x + 2, then −2 → 5 = x, so x = 5
+  { eq: '3x + 7 = 4x + 2', volleys: [2], way: ['-3x', '-2'], balls: ['-4x', '+2', '-3x', '-7', '/3', '-2', '+3x', '+7'] },
+  // 3) +2x → 12 = 3x, then ÷3 → 4 = x, so x = 4
+  { eq: '12 - 2x = x', volleys: [2], way: ['+2x', '/3'], balls: ['-2x', '/3', '-12', '+2x', '-x', '*3', '+12', '/2'] },
+  // 4) a bracket and a negative answer: −2x opens the bracket (3x + 6 − 2x) → x + 6 = 0, then −6 → x = −6
+  { eq: '3(x + 2) = 2x', volleys: [2], way: ['-2x', '-6'], balls: ['/3', '-6', '+2x', '-2', '-2x', '+6', '-3x', '*3'] },
+  // 5) −x → −x/2 = −3, then ×(−2) → x = 6
+  { eq: 'x/2 = x - 3', volleys: [2], way: ['-x', '*-2'], balls: ['*2', '-x', '+3', '*-2', '-3', '+x', '/2', '-2x'] },
+  // 6) ×6 (the LCM of 3 and 2) → 2(x + 4) = 3x, then −2x opens the bracket (2x + 8 − 2x) → 8 = x, so x = 8
+  { eq: '(x + 4)/3 = x/2', volleys: [2], way: ['*6', '-2x'], balls: ['*3', '-2x', '-4', '*6', '/6', '+2x', '*2', '-3x'] },
 ];
 // ball art from the asset sheet (magenta, pink, green, cyan, coral, blue, yellow, purple) + darker ink for tokens
 const BALL_HEX = ['#e33bf8', '#fb2c91', '#4fbf00', '#00b8d4', '#fd5c53', '#3185fd', '#f2b800', '#a54afb'];
@@ -206,8 +206,8 @@ const OP_ART = { '+': 4, '-': 3, '*': 2, '/': 0 };
 const IMG = 'assets/img/';
 const symHTML = (s) => (s === '÷' ? '<span class="dv"></span>' : s);
 // an orb's label: "−2x" with its x set as mathematics (.bx), "÷3" with the font's own ÷
-const labelHTML = (op) => symHTML(op.sym) + (op.x ? (op.n === 1 ? '' : op.n) + '<span class="bx">x</span>' : op.n);
-const labelCls = (op) => (op.label.length > 2 ? ' class="lg"' : ''); // (three signs, "−2x" "−18": a size smaller, to fit the orb)
+const labelHTML = (op) => symHTML(op.sym) + (op.x ? (op.n === 1 ? '' : op.n) + '<span class="bx">x</span>' : op.neg ? `<span class="pn">(</span>−${op.n}<span class="pn">)</span>` : op.n);
+const labelCls = (op) => (op.label.length > 4 ? ' class="xl"' : op.label.length > 2 ? ' class="lg"' : ''); // (three signs, "−2x" "−18": a size smaller, to fit the orb; "×(−2)" smaller again)
 // x on the cloud is the letter x, in x's own violet (design review, 23 Nov 2026: x's cage stands on the deck now, as
 // the cannon's target, and the equation reads as written algebra)
 const X_HTML = '<span class="xv">x</span>';
@@ -227,9 +227,14 @@ const isNeg = (t) => (t.k === 'g' ? t.m : t.c).n < 0;
 const signHTML = (t, first) => (first && !isNeg(t) ? '' : tk(first ? 'op sg ng1' : 'op sg', t.id + 'o', isNeg(t) ? '−' : '+'));
 function bodyHTML(t) {
   if (t.k !== 'g') return termHTML(t);
-  const m = t.m.abs();
-  return (m.isOne() ? '' : tk('num', t.id + 'm', absHTML(m))) + tk('paren', t.id + 'l', '(') +
-    t.items.map((u, j) => signHTML(u, !j) + termHTML(u)).join('') + tk('paren', t.id + 'r', ')');
+  const m = t.m.abs(), inner = t.items.map((u, j) => signHTML(u, !j) + termHTML(u)).join('');
+  // a bracket over a number ("(x + 4)/3", m = 1/3): a stacked fraction, its terms on top (in brackets only after a
+  // number: "2(x + 4)/3"); its bar and number are keyed too, so as ×6 clears it they fade and "2(" pops in
+  if (m.d !== 1) {
+    const top = m.n === 1 ? inner : tk('num', t.id + 'm', String(m.n)) + tk('paren', t.id + 'l', '(') + inner + tk('paren', t.id + 'r', ')');
+    return `<span class="frac gf"><span class="fn">${top}</span>${tk('fb', t.id + 'b', '')}<span class="fd">${tk('num', t.id + 'd', String(m.d))}</span></span>`;
+  }
+  return (m.isOne() ? '' : tk('num', t.id + 'm', absHTML(m))) + tk('paren', t.id + 'l', '(') + inner + tk('paren', t.id + 'r', ')');
 }
 // a side as it reads (a side with no terms left is 0)
 const sideHTML = (S, side) => (side.length ? side.map((t, j) => signHTML(t, !j) + bodyHTML(t)).join('') : tk('num', S + 'z', '0'));
@@ -244,7 +249,7 @@ function impactHTML(eq, op, color, s) {
     let html = sideHTML(S, side);
     if (L.t === 'mul' && side.length > 1) html = tk('paren', `p${S}${s}`, '(') + html + tk('paren', `q${S}${s}`, ')');
     const sign = L.t === 'mul' ? symHTML(op.sym) : L.v.n < 0 ? '−' : '+';
-    const mag = L.t === 'mul' ? tk('num', key, String(op.n)) : termHTML({ k: L.x ? 'x' : 'n', c: L.v, id: key });
+    const mag = L.t === 'mul' ? tk('num', key, op.neg ? `(−${op.n})` : String(op.n)) : termHTML({ k: L.x ? 'x' : 'n', c: L.v, id: key });
     return html + `<span class="inc hid" style="--tok:${color}">${tk('op sg', key + 'o', sign)}${mag}</span>`;
   };
   return one('L', eq.L) + tk('op eqs', 'eq', '=') + one('R', eq.R);

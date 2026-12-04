@@ -1,5 +1,5 @@
 CANNON QUEST: THE VOICE SCRIPT: TUTORIAL ONLY
-6 lines, about 20 seconds to read
+7 lines, about 30 seconds to read
 
 Every line in the game is said in one real person's voice: yours, or a teammate's. No AI voice.
 These are only the tutorial's lines (every line of the game: docs/VO_RECORD.txt).
@@ -33,11 +33,14 @@ THE LINES
  4. These are your orbs.
     (first game: the spotlight is on the orbs in the tray; calm and clear, like showing a friend)
 
- 5. Tap the −2x orb to free x!
-    (first game: a hand taps the -2x orb; once tapped it flies into the cannon; calm and clear, like showing a friend; say −2x as "minus two ex")
+ 5. Tap the −3x orb first!
+    (first game: a hand taps the -3x orb; once tapped it flies into socket 1 of the cannon; calm and clear, like showing a friend; say −3x as "minus three ex")
 
- 6. Now tap FIRE!
-    (first game: the -2x is in the cannon; a hand taps the FIRE button; calm and clear, like showing a friend)
+ 6. Then tap the ÷2 orb!
+    (first game: the -3x is in socket 1; a hand taps the divide-by-2 orb, which flies into socket 2; calm and clear, like showing a friend; say ÷2 as "two")
+
+ 7. Now tap FIRE!
+    (first game: the -3x and the divide-by-2 are in the cannon; a hand taps the FIRE button; calm and clear, like showing a friend)
 
 (Then: ~/.cache/crown-quest/venv/bin/python tools/vo_split.py recordings/<file> tutorial, and ./build.sh.)
 

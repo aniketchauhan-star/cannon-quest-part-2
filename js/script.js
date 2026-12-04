@@ -50,15 +50,18 @@ class Frac {
 }
 const F = (n, d = 1) => new Frac(n, d);
 const SYM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-// an orb, as ROUNDS writes it: '+5', '-2x', '*6', '/3' (its label: "+5", "−2x", "×6", "÷3"). + and − carry a number
-// or an x-term; × and ÷ a number only
+// an orb, as ROUNDS writes it: '+5', '-2x', '*6', '/3', '*-2' (its label: "+5", "−2x", "×6", "÷3", "×(−2)"). + and −
+// carry a number or an x-term; × and ÷ a number only, which may be negative (neg: "×(−2)", the user's round 5)
 function parseOp(s) {
-  const k = s[0], x = s.endsWith('x'), body = s.slice(1, x ? -1 : undefined), n = body === '' && x ? 1 : parseInt(body, 10);
+  const k = s[0], x = s.endsWith('x'), neg = (k === '*' || k === '/') && s[1] === '-';
+  const body = s.slice(neg ? 2 : 1, x ? -1 : undefined), n = body === '' && x ? 1 : parseInt(body, 10);
   if (!SYM[k] || !(n > 0) || (x && (k === '*' || k === '/'))) throw new Error(`no such orb: ${s} (×0 / ÷0 are never offered)`);
-  const layer = k === '+' || k === '-' ? { t: 'add', x, v: F(k === '-' ? -n : n) } : { t: 'mul', v: k === '*' ? F(n) : F(1, n) };
-  return { k, n, x, sym: SYM[k], label: SYM[k] + (x ? (n === 1 ? '' : n) + 'x' : n), layer };
+  const sn = neg ? -n : n;
+  const layer = k === '+' || k === '-' ? { t: 'add', x, v: F(k === '-' ? -n : n) } : { t: 'mul', v: k === '*' ? F(sn) : F(1, sn) };
+  return { k, n, x, neg, sym: SYM[k], label: SYM[k] + (x ? (n === 1 ? '' : n) + 'x' : neg ? `(−${n})` : n), layer };
 }
-// an equation as ROUNDS writes it ("5x + 3 = 2x + 12", "3(x + 2) = 2x + 10", "x/2 + 3 = x/3 + 4"; − or - for minus).
+// an equation as ROUNDS writes it ("5x + 3 = 2x + 12", "3(x + 2) = 2x", "x/2 = x - 3", "(x + 4)/3 = x/2"; − or - for
+// minus). A bracket over a number ("(x + 4)/3") is a bracket whose number in front is a fraction (1/3).
 // Its terms get their keys: L0, L1… on the left, R0, R1… on the right, L0a, L0b… inside a bracket
 function parseEq(src) {
   const toks = src.replace(/−/g, '-').match(/\d+|[x()+\-=/]|\S/g) || [];
@@ -70,7 +73,7 @@ function parseEq(src) {
   function term(id, sign) {
     const has = isNum(peek()), n = has ? num() : 1;
     if (peek() === 'x') { next(); return { k: 'x', c: F(sign * n, over()), id }; }
-    if (peek() === '(') { next(); const items = side(id, ')'); next(); return { k: 'g', m: F(sign * n), items, id }; }
+    if (peek() === '(') { next(); const items = side(id, ')'); next(); return { k: 'g', m: F(sign * n, over()), items, id }; }
     if (!has) fail('a term');
     return { k: 'n', c: F(sign * n, over()), id };
   }
@@ -164,31 +167,28 @@ function findWay(R, eq, labels, most) {
   const rank = (o) => { const i = R.way.indexOf(LABEL_SRC(o.label)); return i < 0 ? R.way.length : i; };
   return findPath(eq, ops.map((o, i) => [o, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map((p) => p[0]), most);
 }
-const LABEL_SRC = (l) => ({ '+': '+', '−': '-', '×': '*', '÷': '/' }[l[0]] || l[0]) + l.slice(1); // "−2x" → '-2x'
+const LABEL_SRC = (l) => ({ '+': '+', '−': '-', '×': '*', '÷': '/' }[l[0]] || l[0]) + l.slice(1).replace(/[()]/g, '').replace('−', '-'); // "−2x" → '-2x', "×(−2)" → '*-2'
 
-// ---------- the six rounds (the user's table, 4 Dec 2026): variables on both sides, easy to hard. Each is solved in
-// volleys: a volley fills the cannon's sockets (1 or 2) and fires them; x on both sides needs up to 3 shots, so most
-// rounds take two volleys. A round that one orb can't solve opens on the two-socket cannon (review, 4 Dec 2026: "yha
-// 2 orbs hongi na, ek se toh ni ho paega"): first two orbs gather the x-terms on one side and the numbers on the other
-// ("5x + 3 = 2x + 12" → "3x = 9"), then one orb frees x (÷3). A volley that leaves x still caged is a good step when x
-// can still be freed with the orbs left in the remaining volleys; otherwise x is still trapped (one retry, then the
-// game shows the way).
+// ---------- the six rounds (the user's table, 4 Dec 2026, second set): variables on both sides, each solved in TWO
+// steps, so every round is one volley on the two-socket cannon (review, 4 Dec 2026: "yha 2 orbs hongi na, ek se toh
+// ni ho paega"): the player loads two orbs, 1 then 2, and one FIRE frees x. A miss gets one retry of the volley; a
+// second miss and the game shows the way. Any order of two orbs that frees x is accepted (round 2: −2 then −3x too).
 //   eq: as it reads; volleys: sockets per volley; way: the textbook way (shown after a second miss); balls: the 8
-//   orbs in the tray (each fires once: used orbs stay gone for the rest of the round); guide: the tutorial's orb.
+//   orbs in the tray (each fires once); guide: the tutorial's orbs, in socket order.
 // The levels are never named on screen (the user, 25 Nov 2026: no "Level 2" banner) ----------
 const ROUNDS = [
-  // 1) variables on both sides, basic: take 2x from both sides → x = 5
-  { eq: '3x = 2x + 5', volleys: [1], way: ['-2x'], balls: ['+2x', '-2x', '+5', '-5', '-3x', '+3x', '/2', '/3'], guide: ['-2x'] },
-  // 2) variables and constants on both sides: −2x, −3 → 3x = 9, then ÷3 → x = 3
-  { eq: '5x + 3 = 2x + 12', volleys: [2, 1], way: ['-2x', '-3', '/3'], balls: ['-3', '+2x', '/3', '-2x', '+3', '-5x', '*3', '-12'] },
-  // 3) the greater x-coefficient on the right: take the smaller (2x), +3 → 12 = 2x, then ÷2 → 6 = x, so x = 6
-  { eq: '2x + 9 = 4x - 3', volleys: [2, 1], way: ['-2x', '+3', '/2'], balls: ['-4x', '+3', '-2x', '/2', '-9', '+2x', '-3', '*2'] },
-  // 4) a negative answer: −5x, −2 → −6 = 2x, then ÷2 → −3 = x, so x = −3
-  { eq: '5x - 4 = 7x + 2', volleys: [2, 1], way: ['-5x', '-2', '/2'], balls: ['+4', '-7x', '/2', '-2', '-5x', '+2', '*2', '+5x'] },
-  // 5) opening brackets: −2x opens the bracket (3x + 6 − 2x) → x + 6 = 10, then −6 → x = 4
-  { eq: '3(x + 2) = 2x + 10', volleys: [2], way: ['-2x', '-6'], balls: ['-2', '-6', '/3', '+2x', '-2x', '+6', '-10', '*3'] },
-  // 6) fractional coefficients: ×6 (the LCM of 2 and 3) → 3x + 18 = 2x + 24, −2x → x + 18 = 24, then −18 → x = 6
-  { eq: 'x/2 + 3 = x/3 + 4', volleys: [2, 1], way: ['*6', '-2x', '-18'], balls: ['*2', '-18', '*6', '-2x', '-3', '*3', '+2x', '/6'] },
+  // 1) −3x → 2x = 8, then ÷2 → x = 4
+  { eq: '5x = 3x + 8', volleys: [2], way: ['-3x', '/2'], balls: ['+3x', '-3x', '-8', '/5', '+8', '/2', '-5x', '*2'], guide: ['-3x', '/2'] },
+  // 2) −3x → 7 = x + 2, then −2 → 5 = x, so x = 5
+  { eq: '3x + 7 = 4x + 2', volleys: [2], way: ['-3x', '-2'], balls: ['-4x', '+2', '-3x', '-7', '/3', '-2', '+3x', '+7'] },
+  // 3) +2x → 12 = 3x, then ÷3 → 4 = x, so x = 4
+  { eq: '12 - 2x = x', volleys: [2], way: ['+2x', '/3'], balls: ['-2x', '/3', '-12', '+2x', '-x', '*3', '+12', '/2'] },
+  // 4) a bracket and a negative answer: −2x opens the bracket (3x + 6 − 2x) → x + 6 = 0, then −6 → x = −6
+  { eq: '3(x + 2) = 2x', volleys: [2], way: ['-2x', '-6'], balls: ['/3', '-6', '+2x', '-2', '-2x', '+6', '-3x', '*3'] },
+  // 5) −x → −x/2 = −3, then ×(−2) → x = 6
+  { eq: 'x/2 = x - 3', volleys: [2], way: ['-x', '*-2'], balls: ['*2', '-x', '+3', '*-2', '-3', '+x', '/2', '-2x'] },
+  // 6) ×6 (the LCM of 3 and 2) → 2(x + 4) = 3x, then −2x opens the bracket (2x + 8 − 2x) → 8 = x, so x = 8
+  { eq: '(x + 4)/3 = x/2', volleys: [2], way: ['*6', '-2x'], balls: ['*3', '-2x', '-4', '*6', '/6', '+2x', '*2', '-3x'] },
 ];
 // ball art from the asset sheet (magenta, pink, green, cyan, coral, blue, yellow, purple) + darker ink for tokens
 const BALL_HEX = ['#e33bf8', '#fb2c91', '#4fbf00', '#00b8d4', '#fd5c53', '#3185fd', '#f2b800', '#a54afb'];
@@ -206,8 +206,8 @@ const OP_ART = { '+': 4, '-': 3, '*': 2, '/': 0 };
 const IMG = 'assets/img/';
 const symHTML = (s) => (s === '÷' ? '<span class="dv"></span>' : s);
 // an orb's label: "−2x" with its x set as mathematics (.bx), "÷3" with the font's own ÷
-const labelHTML = (op) => symHTML(op.sym) + (op.x ? (op.n === 1 ? '' : op.n) + '<span class="bx">x</span>' : op.n);
-const labelCls = (op) => (op.label.length > 2 ? ' class="lg"' : ''); // (three signs, "−2x" "−18": a size smaller, to fit the orb)
+const labelHTML = (op) => symHTML(op.sym) + (op.x ? (op.n === 1 ? '' : op.n) + '<span class="bx">x</span>' : op.neg ? `<span class="pn">(</span>−${op.n}<span class="pn">)</span>` : op.n);
+const labelCls = (op) => (op.label.length > 4 ? ' class="xl"' : op.label.length > 2 ? ' class="lg"' : ''); // (three signs, "−2x" "−18": a size smaller, to fit the orb; "×(−2)" smaller again)
 // x on the cloud is the letter x, in x's own violet (design review, 23 Nov 2026: x's cage stands on the deck now, as
 // the cannon's target, and the equation reads as written algebra)
 const X_HTML = '<span class="xv">x</span>';
@@ -227,9 +227,14 @@ const isNeg = (t) => (t.k === 'g' ? t.m : t.c).n < 0;
 const signHTML = (t, first) => (first && !isNeg(t) ? '' : tk(first ? 'op sg ng1' : 'op sg', t.id + 'o', isNeg(t) ? '−' : '+'));
 function bodyHTML(t) {
   if (t.k !== 'g') return termHTML(t);
-  const m = t.m.abs();
-  return (m.isOne() ? '' : tk('num', t.id + 'm', absHTML(m))) + tk('paren', t.id + 'l', '(') +
-    t.items.map((u, j) => signHTML(u, !j) + termHTML(u)).join('') + tk('paren', t.id + 'r', ')');
+  const m = t.m.abs(), inner = t.items.map((u, j) => signHTML(u, !j) + termHTML(u)).join('');
+  // a bracket over a number ("(x + 4)/3", m = 1/3): a stacked fraction, its terms on top (in brackets only after a
+  // number: "2(x + 4)/3"); its bar and number are keyed too, so as ×6 clears it they fade and "2(" pops in
+  if (m.d !== 1) {
+    const top = m.n === 1 ? inner : tk('num', t.id + 'm', String(m.n)) + tk('paren', t.id + 'l', '(') + inner + tk('paren', t.id + 'r', ')');
+    return `<span class="frac gf"><span class="fn">${top}</span>${tk('fb', t.id + 'b', '')}<span class="fd">${tk('num', t.id + 'd', String(m.d))}</span></span>`;
+  }
+  return (m.isOne() ? '' : tk('num', t.id + 'm', absHTML(m))) + tk('paren', t.id + 'l', '(') + inner + tk('paren', t.id + 'r', ')');
 }
 // a side as it reads (a side with no terms left is 0)
 const sideHTML = (S, side) => (side.length ? side.map((t, j) => signHTML(t, !j) + bodyHTML(t)).join('') : tk('num', S + 'z', '0'));
@@ -244,7 +249,7 @@ function impactHTML(eq, op, color, s) {
     let html = sideHTML(S, side);
     if (L.t === 'mul' && side.length > 1) html = tk('paren', `p${S}${s}`, '(') + html + tk('paren', `q${S}${s}`, ')');
     const sign = L.t === 'mul' ? symHTML(op.sym) : L.v.n < 0 ? '−' : '+';
-    const mag = L.t === 'mul' ? tk('num', key, String(op.n)) : termHTML({ k: L.x ? 'x' : 'n', c: L.v, id: key });
+    const mag = L.t === 'mul' ? tk('num', key, op.neg ? `(−${op.n})` : String(op.n)) : termHTML({ k: L.x ? 'x' : 'n', c: L.v, id: key });
     return html + `<span class="inc hid" style="--tok:${color}">${tk('op sg', key + 'o', sign)}${mag}</span>`;
   };
   return one('L', eq.L) + tk('op eqs', 'eq', '=') + one('R', eq.R);
@@ -460,7 +465,7 @@ const Skip = {
 // generated by build.sh (tools/vo_data.mjs) from tools/vo_takes.json: the lines voiced by a real person's recording
 const VO_FILES = ["tutFreeX","tutTapFire","voEndSome","voFreed1","voFreed2","voFreed4","voLast","voNext1","voNext3","voStuck2","voWelcome"]; // keys with a clip in assets/VO/en/ (the other lines are not voiced)
 const VO_WORDS = {"tutFreeX":[0.09,0.54,0.96],"tutTapFire":[0.07,0.4,0.73],"voEndSome":[0.06,0.33,0.84,1.11,1.44,1.53,1.74,1.92],"voFreed1":[0.07,0.77,1.25,1.55],"voFreed2":[0.05,0.38,0.74],"voFreed4":[0.05,0.62],"voLast":[0.09,0.54,0.96,1.32,1.44],"voNext1":[0.12,0.39,0.69,0.81,1.08],"voNext3":[0.12,0.57,0.75,0.87],"voStuck2":[0.12,0.45,0.57,0.81,1.17],"voWelcome":[0.06,0.66,0.87,1.29]}; // when each word of a clip starts (s from the clip's start), for the board
-const VO_KEYS = ["voWelcome","tutFreeX","tutEquation","tutCannon","tutOrbs","tutTapOrb","tutTapFire","voNext1","voNext2","voNext3","voLast","voFreed1","voFreed2","voFreed3","voFreed4","voStuck1","voRetry","voStuck2","voShowHow","voStep1","voStep2","voEndAll","voEndMost","voEndSome"]; // every voice line (tools/vo_lines.json), recorded or not
+const VO_KEYS = ["voWelcome","tutFreeX","tutEquation","tutCannon","tutOrbs","tutTapOrb","tutTapOrb2","tutTapFire","voNext1","voNext2","voNext3","voLast","voFreed1","voFreed2","voFreed3","voFreed4","voStuck1","voRetry","voStuck2","voShowHow","voStep1","voStep2","voEndAll","voEndMost","voEndSome"]; // every voice line (tools/vo_lines.json), recorded or not
 
 // =====================================================================
 //  AUDIO — real recorded CC0 foley (js/sfx.js), teen-style music tracks,
@@ -3466,6 +3471,7 @@ const G = {
   results: [],          // per equation: 'ok' (x freed at the first try), 'ok2' (on the retry), 'miss' (the game showed how)
   celebrate: false,     // x is being freed: a tap anywhere skips to the next question
   orderShown: false,    // the 1 / 2 chips of the first two-socket volley have been shown (once a visit)
+  sockOnly: null,       // the tutorial's guided orb goes into this socket only (a drag can't put it in the other one)
 };
 // ---- the voice's lines through a session, in order: welcome → tutorial → a short intro on every other
 // round → a reaction as the cage opens (or rattles) → the end line. Variants take turns, so a line never
@@ -3589,6 +3595,7 @@ const Drag = {
     const d = b.drag, holes = Cannon.holes(), CATCH = Math.max(130, holes[0].r * 3), full = G.sockets.every(Boolean);
     let near = Infinity, best = -1, bd = Infinity;
     holes.forEach((h, i) => {
+      if (G.sockOnly !== null && i !== G.sockOnly) return; // (the tutorial: socket 1, then socket 2)
       const q = Math.hypot(d.px - h.x, d.py - h.y); near = Math.min(near, q);
       if ((full || !G.sockets[i]) && q < bd) { bd = q; best = i; }
     });
@@ -3934,15 +3941,22 @@ function playShots(opts = {}) { // resolves with the volley's outcome: 'free', '
   });
 }
 
-// ---- the tutorial: ONE, on the first screen (3x = 2x + 5) of the first game on this device, and on no other screen
-// (user, 20 Nov). Five steps: the spotlight shows the three parts in turn (1 the equation, 2 the cannon, 3 the
-// orbs); 4 the hand taps the glowing −2x and the player taps it (or drags it, or presses its key): it flies into the
-// cannon; 5 the hand moves to FIRE and the player taps it (or presses Enter), and the shot goes (user, 20 Nov: "the 5
-// one is click fire button"; before, the cannon fired by itself). Every line by key. It cannot be skipped: there is
+// ---- the tutorial: ONE, on the first screen (5x = 3x + 8) of the first game on this device, and on no other screen
+// (user, 20 Nov). Six steps: the spotlight shows the three parts in turn (1 the equation, 2 the cannon, 3 the
+// orbs); 4 the hand taps the glowing −3x and the player taps it (or drags it, or presses its key): it flies into
+// socket 1; 5 the hand moves to the ÷2 and the player taps it: it flies into socket 2; 6 the hand moves to FIRE and
+// the player taps it (or presses Enter), and the shot goes (user, 20 Nov: "the 5 one is click fire button"; before,
+// the cannon fired by itself). The round's guide lists its orbs in socket order. Every line by key. It cannot be skipped: there is
 // no Skip button (the user, 26 Nov 2026: "Skip ki bhi [need ni hai]").
 // It plays every time the game is opened (user, 20 Nov: "in this screen, add a tutorial part": it had been saved in
 // the browser after one showing, so it never came again). Only Play again, in the same visit, goes straight into play.
 const sockSpot = (i = 0) => () => { const h = Cannon.holes()[i]; return Spot.worldBox(h.x, h.y, h.r * 2, h.r * 2); };
+// every socket of the cannon, as one box (the FIRE step: the loaded orbs stay clear beside it)
+const socksSpot = () => {
+  const hs = Cannon.holes(), l = Math.min(...hs.map((h) => h.x - h.r)), r = Math.max(...hs.map((h) => h.x + h.r));
+  const t = Math.min(...hs.map((h) => h.y - h.r)), b = Math.max(...hs.map((h) => h.y + h.r));
+  return Spot.worldBox((l + r) / 2, (t + b) / 2, r - l, b - t);
+};
 // the three parts the tutorial shows, as boxes on screen (stage units)
 const eqSpot = () => Spot.boxOf(EqUI.el);
 const cannonSpot = () => Spot.boxOf([$('#c1'), $('#c2'), $('#fireBtn')]); // (the hidden body has no box, so only the one showing counts)
@@ -3965,21 +3979,33 @@ async function tutorialLoad() {
     await VO.say(line, 0.5);
   }
   return () => {
-    // 4) tap the glowing −2x: the hand taps it, and only it can be loaded (a key or a drag loads it too)
-    const guide = ROUNDS[G.idx].guide || [];
-    Rack.balls.forEach((b) => (b.guide = guide.some((g) => parseOp(g).label === b.op.label)));
-    const gb = Rack.balls.find((b) => b.guide);
-    if (gb) { G.spotOnly = gb; Spot.show(ballSpot(gb), { hand: true, sx: 1.15, sy: 1.15, pad: 18, also: sockSpot(0), sx2: 1.25, sy2: 1.25, pad2: 26 }); }
-    else Rack.glowWave();
-    VO.say('tutTapOrb', 0.5);
-    // 5) it flies into the cannon; once it has landed in its socket, the spotlight moves to FIRE (the loaded socket
-    // stays clear beside it) and the hand taps it. The −2x stays in now: only FIRE answers (it may be tapped at once)
+    // 4) tap the glowing −3x, 5) then the ÷2: the hand taps each in turn, and only it can be loaded (a key or a drag
+    // loads it too), into its own socket (G.sockOnly)
+    const guide = (ROUNDS[G.idx].guide || []).map((g) => Rack.balls.find((b) => b.where === 'rack' && b.op.label === parseOp(g).label));
+    const lines = ['tutTapOrb', 'tutTapOrb2'];
+    const guideStep = (k) => {
+      const gb = guide[k];
+      if (!gb || gb.where !== 'rack') { G.spotOnly = null; G.sockOnly = null; Spot.hide(); Rack.glowWave(); return; }
+      G.spotOnly = gb; G.sockOnly = k; gb.guide = true;
+      Spot.show(ballSpot(gb), { hand: true, sx: 1.15, sy: 1.15, pad: 18, also: sockSpot(k), sx2: 1.25, sy2: 1.25, pad2: 26 });
+      VO.say(lines[k] || lines[0], 0.5);
+    };
+    guideStep(0);
+    // once an orb is in, the next one (after its flight); once the cannon is full, the spotlight moves to FIRE (the
+    // loaded sockets stay clear beside it) and the hand taps it. The orbs stay in now: only FIRE answers
     G.hooks.onFill = (filled, n) => {
-      if (filled !== n || G.hooks.fireStep) return;
-      G.hooks.fireStep = true; G.spotOnly = 'fire';
+      if (G.hooks.fireStep) return;
+      if (filled < n) {
+        const k = filled, gb = guide[k];
+        if (k === 0 || G.hooks.guided === k) return;
+        G.hooks.guided = k; G.spotOnly = gb || null; G.sockOnly = gb ? k : null; // (meanwhile only the next orb answers)
+        wait(Motion.BEAT.TAP_FLY + 0.15).then(() => { if (!G.hooks.fireStep && G.spotOnly === gb && G.fireResolve) guideStep(k); });
+        return;
+      }
+      G.hooks.fireStep = true; G.spotOnly = 'fire'; G.sockOnly = null;
       wait(Motion.BEAT.TAP_FLY + 0.15).then(() => {
         if (!G.fireResolve) return; // (FIRE already tapped)
-        Spot.show(fireSpot, { hand: true, sx: 1.12, sy: 1.3, pad: 20, also: sockSpot(0), sx2: 1.25, sy2: 1.25, pad2: 26, glow: [$('#fireBtn')] });
+        Spot.show(fireSpot, { hand: true, sx: 1.12, sy: 1.3, pad: 20, also: socksSpot, sx2: 1.15, sy2: 1.25, pad2: 26, glow: [$('#fireBtn')] });
         VO.say('tutTapFire', 0.5);
       });
     };
@@ -4066,7 +4092,7 @@ async function playRound(sid, i) {
   if (next && DeckCage.state !== 'caged') { await DeckCage.drop(); if (sid !== G.session) return; }
   if (R.volleys[0] === 2 && !G.orderShown) { G.orderShown = true; Cannon.showOrder(); } // (1 and 2 on the sockets, this once)
   let after = null;
-  if (i === 0 && !G.taught1) after = await tutorialLoad(); // (the only tutorial: the first −2x shot, first game only)
+  if (i === 0 && !G.taught1) after = await tutorialLoad(); // (the only tutorial: the first −3x, ÷2 shot, first game only)
   else VO.sayAfter(introLine(i), 0.4); // a short intro, once the reaction before it has finished (play starts at once)
   if (sid !== G.session) return;
   const budget = (v) => R.volleys.slice(v).reduce((a, n) => a + n, 0); // (the sockets of volley v and those after it)
@@ -4080,7 +4106,7 @@ async function playRound(sid, i) {
       if (after) { after(); after = null; }
       await fired;
       if (sid !== G.session) return;
-      G.spotOnly = null; Spot.hide(); Cannon.hideOrder();
+      G.spotOnly = null; G.sockOnly = null; Spot.hide(); Cannon.hideOrder();
       G.inputOn = false; G.hooks = {}; Cannon.setFireActive(false);
       Rack.balls.forEach((b) => (b.guide = false));
       VO.stop();
@@ -4238,7 +4264,7 @@ async function restartGame() {
   G.session++;
   if (G.tl) { G.tl.kill(); G.tl = null; } // the running round's timeline is torn down with everything else in flight
   Motion.killAll(); Skip.hide();
-  VO.stop(); G.inputOn = false; G.fireResolve = null; G.hooks = {}; G.helping = false; G.spotOnly = null; G.celebrate = false; Drag.cancel(); Spot.hide();
+  VO.stop(); G.inputOn = false; G.fireResolve = null; G.hooks = {}; G.helping = false; G.spotOnly = null; G.sockOnly = null; G.celebrate = false; Drag.cancel(); Spot.hide();
   EndCard.hide(); Note.hide(); Cannon.hideOrder(true);
   Caption.place(false); // (the board comes back at the top with the next line)
   $('#fireBtn').classList.remove('gone');

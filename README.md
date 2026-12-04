@@ -16,22 +16,20 @@
 ## About
 
 Cannon Quest is a 2D algebra game about solving linear equations with **x on both sides**. A purple
-**x** is locked in a golden cage, and the cloud shows an equation such as **5x + 3 = 2x + 12**. The
-player loads operation orbs (−2x, +3, ×6, ÷3 …) into a cannon and fires. Each shot applies its
+**x** is locked in a golden cage, and the cloud shows an equation such as **3x + 7 = 4x + 2**. The
+player loads two operation orbs (−3x, −2, ×6, ÷3 …) into a cannon and fires. Each shot applies its
 operation to **both whole sides** of the equation, and when x stands alone the cage bursts open. It
 is designed for learners aged about 11–15. The learning goal: whatever you do to one side, you do to
 the other; gather the x-terms on one side, the numbers on the other, then divide.
 
 ## Highlights
 
-- **Six rounds, easy to hard, all with x on both sides:** 3x = 2x + 5 (basic), 5x + 3 = 2x + 12
-  (variables and constants on both sides), 2x + 9 = 4x − 3 (the greater x-coefficient on the right),
-  5x − 4 = 7x + 2 (a negative answer), 3(x + 2) = 2x + 10 (opening brackets) and x/2 + 3 = x/3 + 4
-  (fractions and the LCM)
-- **Solved in volleys:** most rounds take two volleys. A round that one orb can't solve opens on the
-  two-socket cannon: two orbs gather the x-terms on one side and the numbers on the other (−2x, −3:
-  3x = 9), then one orb frees x (÷3). A right first step earns a "Good step!" and the next volley;
-  x alone on the right ("6 = x") swaps round to "x = 6"
+- **Six two-step rounds, all with x on both sides:** 5x = 3x + 8, 3x + 7 = 4x + 2, 12 − 2x = x,
+  3(x + 2) = 2x (a bracket and a negative answer), x/2 = x − 3 (multiply by −2) and
+  (x + 4)/3 = x/2 (clear the fractions with ×6)
+- **Two orbs, one blast:** every round is played on the two-socket cannon. The player loads two
+  orbs, in order 1 → 2, and one FIRE solves the equation (−3x, ÷2: 5x = 3x + 8 → 2x = 8 → x = 4);
+  x alone on the right ("5 = x") swaps round to "x = 5"
 - **Real algebra on screen.** Each orb splits into two identical terms that land on both sides,
   like terms join, cancelling terms vanish, and a bracket is multiplied out on screen. Exact
   fractions and negatives are used, and any route that frees x in the round's volleys is accepted
@@ -40,7 +38,7 @@ the other; gather the x-terms on one side, the numbers on the other, then divide
   miss shows the solution step by step
 - **A big win moment.** The cage cracks slowly, x bursts out and dances, and the cloud explodes into
   puffs before the next equation forms
-- **Spotlight tutorial** on the first screen (equation, cannon, orbs, tap −2x, tap FIRE), with a
+- **Spotlight tutorial** on the first screen (equation, cannon, orbs, tap −3x, tap ÷2, tap FIRE), with a
   hand to show each step and an idle hint after a few seconds
 - **Recorded voice-over** with captions that appear word by word, plus recorded CC0 sound effects
   and background music
@@ -52,10 +50,9 @@ the other; gather the x-terms on one side, the numbers on the other, then divide
 ## How to play
 
 1. Press **Play** and read the equation on the cloud.
-2. Tap or drag an orb from the tray into the cannon. Two-socket cannons take two orbs, fired in order.
-3. Tap **FIRE**. The orb's operation is applied to both sides of the equation.
-4. A good step that doesn't free x yet moves on to the next volley: load the cannon again and fire.
-5. Get **x** alone to free it from the cage. After six rounds, the quest is complete.
+2. Tap or drag two orbs from the tray into the cannon's two sockets. They fire in order, 1 then 2.
+3. Tap **FIRE**. Each orb's operation is applied to both sides of the equation in turn.
+4. Get **x** alone to free it from the cage. After six rounds, the quest is complete.
 
 Keyboard: `1`–`8` load an orb, `Backspace` removes the last one, `Enter` fires.
 

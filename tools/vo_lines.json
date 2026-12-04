@@ -7,6 +7,7 @@
     "tutCannon",
     "tutOrbs",
     "tutTapOrb",
+    "tutTapOrb2",
     "tutTapFire",
     "voNext1",
     "voNext2",
@@ -33,6 +34,7 @@
       "tutCannon",
       "tutOrbs",
       "tutTapOrb",
+      "tutTapOrb2",
       "tutTapFire"
     ],
     "review": [
@@ -44,6 +46,7 @@
       "tutCannon",
       "tutOrbs",
       "tutTapOrb",
+      "tutTapOrb2",
       "voNext2",
       "voFreed3",
       "voStuck1",
@@ -61,8 +64,9 @@
     "tutEquation": "first game: the spotlight is on the equation",
     "tutCannon": "first game: the spotlight is on the cannon",
     "tutOrbs": "first game: the spotlight is on the orbs in the tray",
-    "tutTapOrb": "first game: a hand taps the -2x orb; once tapped it flies into the cannon",
-    "tutTapFire": "first game: the -2x is in the cannon; a hand taps the FIRE button",
+    "tutTapOrb": "first game: a hand taps the -3x orb; once tapped it flies into socket 1 of the cannon",
+    "tutTapOrb2": "first game: the -3x is in socket 1; a hand taps the divide-by-2 orb, which flies into socket 2",
+    "tutTapFire": "first game: the -3x and the divide-by-2 are in the cannon; a hand taps the FIRE button",
     "voNext1": "a new equation comes",
     "voNext2": "a new equation comes",
     "voNext3": "a new equation comes",
@@ -88,6 +92,7 @@
     "tutCannon": "teach",
     "tutOrbs": "teach",
     "tutTapOrb": "teach",
+    "tutTapOrb2": "teach",
     "tutTapFire": "teach",
     "voNext1": "hype",
     "voNext2": "hype",
@@ -107,5 +112,7 @@
     "voStep1": "warm",
     "voStep2": "warm"
   },
-  "spoken": {}
+  "spoken": {
+    "tutTapOrb2": "Then tap the divide by two orb!"
+  }
 }

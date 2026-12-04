@@ -134,6 +134,7 @@ img{-webkit-user-drag:none;user-select:none}
 .frac{display:inline-flex;flex-direction:column;align-items:center;font-size:.78em;margin:0 .06em}
 .frac>.fn,.frac>.fd{display:flex;align-items:center;justify-content:center;padding:0 .12em}
 .frac>.fb{align-self:stretch;height:.08em;min-height:4px;border-radius:9px;background:currentColor;margin:.08em 0}
+.frac.gf>.fn{padding:0 .06em} /* a bracket over a number, "(x + 4)/3": its terms on top, the bar as wide as they are */
 .ng{margin-right:.04em}
 /* ÷ drawn to the same stroke weight as Poppins SemiBold's + − = */
 .dv{display:inline-block;position:relative;width:.56em;height:.62em;flex:none}
@@ -301,6 +302,8 @@ body.dragging,body.dragging *{cursor:grabbing !important}
 /* an orb's x ("−2x"): the maths x, as on the cloud, in the label's own ink; three signs ("−2x", "−18") a size smaller */
 .ball b .bx{font-family:'Swifty Math','Poppins',system-ui,sans-serif;font-style:italic;font-weight:400;font-synthesis:style;font-size:1.18em;line-height:0;position:relative;top:-.06em;margin-left:.01em}
 .ball b.lg{font-size:39px;letter-spacing:-.04em}
+.ball b.xl{font-size:37px;letter-spacing:-.04em} /* "×(−2)": five signs, its brackets drawn tight (.pn) */
+.ball b .pn{display:inline-block;margin:0 -.1em;transform:scaleY(.92)}
 .ball .gl{position:absolute;inset:-34%;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(closest-side,rgba(255,251,208,.95),rgba(255,214,40,.75) 48%,rgba(255,196,0,0))}
 .ball.guide img{filter:drop-shadow(0 0 9px #fff6a0) drop-shadow(0 0 20px #ffc800)}
 .ball.guide .gl{animation:guide .9s ease-in-out infinite alternate}

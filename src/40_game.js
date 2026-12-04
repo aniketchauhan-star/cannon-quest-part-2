@@ -9,6 +9,7 @@ const G = {
   results: [],          // per equation: 'ok' (x freed at the first try), 'ok2' (on the retry), 'miss' (the game showed how)
   celebrate: false,     // x is being freed: a tap anywhere skips to the next question
   orderShown: false,    // the 1 / 2 chips of the first two-socket volley have been shown (once a visit)
+  sockOnly: null,       // the tutorial's guided orb goes into this socket only (a drag can't put it in the other one)
 };
 // ---- the voice's lines through a session, in order: welcome → tutorial → a short intro on every other
 // round → a reaction as the cage opens (or rattles) → the end line. Variants take turns, so a line never
@@ -132,6 +133,7 @@ const Drag = {
     const d = b.drag, holes = Cannon.holes(), CATCH = Math.max(130, holes[0].r * 3), full = G.sockets.every(Boolean);
     let near = Infinity, best = -1, bd = Infinity;
     holes.forEach((h, i) => {
+      if (G.sockOnly !== null && i !== G.sockOnly) return; // (the tutorial: socket 1, then socket 2)
       const q = Math.hypot(d.px - h.x, d.py - h.y); near = Math.min(near, q);
       if ((full || !G.sockets[i]) && q < bd) { bd = q; best = i; }
     });
@@ -477,15 +479,22 @@ function playShots(opts = {}) { // resolves with the volley's outcome: 'free', '
   });
 }
 
-// ---- the tutorial: ONE, on the first screen (3x = 2x + 5) of the first game on this device, and on no other screen
-// (user, 20 Nov). Five steps: the spotlight shows the three parts in turn (1 the equation, 2 the cannon, 3 the
-// orbs); 4 the hand taps the glowing −2x and the player taps it (or drags it, or presses its key): it flies into the
-// cannon; 5 the hand moves to FIRE and the player taps it (or presses Enter), and the shot goes (user, 20 Nov: "the 5
-// one is click fire button"; before, the cannon fired by itself). Every line by key. It cannot be skipped: there is
+// ---- the tutorial: ONE, on the first screen (5x = 3x + 8) of the first game on this device, and on no other screen
+// (user, 20 Nov). Six steps: the spotlight shows the three parts in turn (1 the equation, 2 the cannon, 3 the
+// orbs); 4 the hand taps the glowing −3x and the player taps it (or drags it, or presses its key): it flies into
+// socket 1; 5 the hand moves to the ÷2 and the player taps it: it flies into socket 2; 6 the hand moves to FIRE and
+// the player taps it (or presses Enter), and the shot goes (user, 20 Nov: "the 5 one is click fire button"; before,
+// the cannon fired by itself). The round's guide lists its orbs in socket order. Every line by key. It cannot be skipped: there is
 // no Skip button (the user, 26 Nov 2026: "Skip ki bhi [need ni hai]").
 // It plays every time the game is opened (user, 20 Nov: "in this screen, add a tutorial part": it had been saved in
 // the browser after one showing, so it never came again). Only Play again, in the same visit, goes straight into play.
 const sockSpot = (i = 0) => () => { const h = Cannon.holes()[i]; return Spot.worldBox(h.x, h.y, h.r * 2, h.r * 2); };
+// every socket of the cannon, as one box (the FIRE step: the loaded orbs stay clear beside it)
+const socksSpot = () => {
+  const hs = Cannon.holes(), l = Math.min(...hs.map((h) => h.x - h.r)), r = Math.max(...hs.map((h) => h.x + h.r));
+  const t = Math.min(...hs.map((h) => h.y - h.r)), b = Math.max(...hs.map((h) => h.y + h.r));
+  return Spot.worldBox((l + r) / 2, (t + b) / 2, r - l, b - t);
+};
 // the three parts the tutorial shows, as boxes on screen (stage units)
 const eqSpot = () => Spot.boxOf(EqUI.el);
 const cannonSpot = () => Spot.boxOf([$('#c1'), $('#c2'), $('#fireBtn')]); // (the hidden body has no box, so only the one showing counts)
@@ -508,21 +517,33 @@ async function tutorialLoad() {
     await VO.say(line, 0.5);
   }
   return () => {
-    // 4) tap the glowing −2x: the hand taps it, and only it can be loaded (a key or a drag loads it too)
-    const guide = ROUNDS[G.idx].guide || [];
-    Rack.balls.forEach((b) => (b.guide = guide.some((g) => parseOp(g).label === b.op.label)));
-    const gb = Rack.balls.find((b) => b.guide);
-    if (gb) { G.spotOnly = gb; Spot.show(ballSpot(gb), { hand: true, sx: 1.15, sy: 1.15, pad: 18, also: sockSpot(0), sx2: 1.25, sy2: 1.25, pad2: 26 }); }
-    else Rack.glowWave();
-    VO.say('tutTapOrb', 0.5);
-    // 5) it flies into the cannon; once it has landed in its socket, the spotlight moves to FIRE (the loaded socket
-    // stays clear beside it) and the hand taps it. The −2x stays in now: only FIRE answers (it may be tapped at once)
+    // 4) tap the glowing −3x, 5) then the ÷2: the hand taps each in turn, and only it can be loaded (a key or a drag
+    // loads it too), into its own socket (G.sockOnly)
+    const guide = (ROUNDS[G.idx].guide || []).map((g) => Rack.balls.find((b) => b.where === 'rack' && b.op.label === parseOp(g).label));
+    const lines = ['tutTapOrb', 'tutTapOrb2'];
+    const guideStep = (k) => {
+      const gb = guide[k];
+      if (!gb || gb.where !== 'rack') { G.spotOnly = null; G.sockOnly = null; Spot.hide(); Rack.glowWave(); return; }
+      G.spotOnly = gb; G.sockOnly = k; gb.guide = true;
+      Spot.show(ballSpot(gb), { hand: true, sx: 1.15, sy: 1.15, pad: 18, also: sockSpot(k), sx2: 1.25, sy2: 1.25, pad2: 26 });
+      VO.say(lines[k] || lines[0], 0.5);
+    };
+    guideStep(0);
+    // once an orb is in, the next one (after its flight); once the cannon is full, the spotlight moves to FIRE (the
+    // loaded sockets stay clear beside it) and the hand taps it. The orbs stay in now: only FIRE answers
     G.hooks.onFill = (filled, n) => {
-      if (filled !== n || G.hooks.fireStep) return;
-      G.hooks.fireStep = true; G.spotOnly = 'fire';
+      if (G.hooks.fireStep) return;
+      if (filled < n) {
+        const k = filled, gb = guide[k];
+        if (k === 0 || G.hooks.guided === k) return;
+        G.hooks.guided = k; G.spotOnly = gb || null; G.sockOnly = gb ? k : null; // (meanwhile only the next orb answers)
+        wait(Motion.BEAT.TAP_FLY + 0.15).then(() => { if (!G.hooks.fireStep && G.spotOnly === gb && G.fireResolve) guideStep(k); });
+        return;
+      }
+      G.hooks.fireStep = true; G.spotOnly = 'fire'; G.sockOnly = null;
       wait(Motion.BEAT.TAP_FLY + 0.15).then(() => {
         if (!G.fireResolve) return; // (FIRE already tapped)
-        Spot.show(fireSpot, { hand: true, sx: 1.12, sy: 1.3, pad: 20, also: sockSpot(0), sx2: 1.25, sy2: 1.25, pad2: 26, glow: [$('#fireBtn')] });
+        Spot.show(fireSpot, { hand: true, sx: 1.12, sy: 1.3, pad: 20, also: socksSpot, sx2: 1.15, sy2: 1.25, pad2: 26, glow: [$('#fireBtn')] });
         VO.say('tutTapFire', 0.5);
       });
     };
@@ -609,7 +630,7 @@ async function playRound(sid, i) {
   if (next && DeckCage.state !== 'caged') { await DeckCage.drop(); if (sid !== G.session) return; }
   if (R.volleys[0] === 2 && !G.orderShown) { G.orderShown = true; Cannon.showOrder(); } // (1 and 2 on the sockets, this once)
   let after = null;
-  if (i === 0 && !G.taught1) after = await tutorialLoad(); // (the only tutorial: the first −2x shot, first game only)
+  if (i === 0 && !G.taught1) after = await tutorialLoad(); // (the only tutorial: the first −3x, ÷2 shot, first game only)
   else VO.sayAfter(introLine(i), 0.4); // a short intro, once the reaction before it has finished (play starts at once)
   if (sid !== G.session) return;
   const budget = (v) => R.volleys.slice(v).reduce((a, n) => a + n, 0); // (the sockets of volley v and those after it)
@@ -623,7 +644,7 @@ async function playRound(sid, i) {
       if (after) { after(); after = null; }
       await fired;
       if (sid !== G.session) return;
-      G.spotOnly = null; Spot.hide(); Cannon.hideOrder();
+      G.spotOnly = null; G.sockOnly = null; Spot.hide(); Cannon.hideOrder();
       G.inputOn = false; G.hooks = {}; Cannon.setFireActive(false);
       Rack.balls.forEach((b) => (b.guide = false));
       VO.stop();
@@ -781,7 +802,7 @@ async function restartGame() {
   G.session++;
   if (G.tl) { G.tl.kill(); G.tl = null; } // the running round's timeline is torn down with everything else in flight
   Motion.killAll(); Skip.hide();
-  VO.stop(); G.inputOn = false; G.fireResolve = null; G.hooks = {}; G.helping = false; G.spotOnly = null; G.celebrate = false; Drag.cancel(); Spot.hide();
+  VO.stop(); G.inputOn = false; G.fireResolve = null; G.hooks = {}; G.helping = false; G.spotOnly = null; G.sockOnly = null; G.celebrate = false; Drag.cancel(); Spot.hide();
   EndCard.hide(); Note.hide(); Cannon.hideOrder(true);
   Caption.place(false); // (the board comes back at the top with the next line)
   $('#fireBtn').classList.remove('gone');
