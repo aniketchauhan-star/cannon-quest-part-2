@@ -28,9 +28,10 @@ the other; gather the x-terms on one side, the numbers on the other, then divide
   (variables and constants on both sides), 2x + 9 = 4x − 3 (the greater x-coefficient on the right),
   5x − 4 = 7x + 2 (a negative answer), 3(x + 2) = 2x + 10 (opening brackets) and x/2 + 3 = x/3 + 4
   (fractions and the LCM)
-- **Solved in volleys:** most rounds take two volleys. First one orb brings the x-terms to one side
-  (−2x), then two orbs finish the job (−3, ÷3). A right first step earns a "Good step!" and the next
-  volley; x alone on the right ("6 = x") swaps round to "x = 6"
+- **Solved in volleys:** most rounds take two volleys. A round that one orb can't solve opens on the
+  two-socket cannon: two orbs gather the x-terms on one side and the numbers on the other (−2x, −3:
+  3x = 9), then one orb frees x (÷3). A right first step earns a "Good step!" and the next volley;
+  x alone on the right ("6 = x") swaps round to "x = 6"
 - **Real algebra on screen.** Each orb splits into two identical terms that land on both sides,
   like terms join, cancelling terms vanish, and a bracket is multiplied out on screen. Exact
   fractions and negatives are used, and any route that frees x in the round's volleys is accepted

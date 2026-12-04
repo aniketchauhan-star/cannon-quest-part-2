@@ -168,25 +168,27 @@ const LABEL_SRC = (l) => ({ '+': '+', '−': '-', '×': '*', '÷': '/' }[l[0]] |
 
 // ---------- the six rounds (the user's table, 4 Dec 2026): variables on both sides, easy to hard. Each is solved in
 // volleys: a volley fills the cannon's sockets (1 or 2) and fires them; x on both sides needs up to 3 shots, so most
-// rounds take two volleys: first the x-terms are brought to one side (one orb), then what is left is a two-step
-// equation (two orbs). A volley that leaves x still caged is a good step when x can still be freed with the orbs left
-// in the remaining volleys; otherwise x is still trapped (one retry, then the game shows the way).
+// rounds take two volleys. A round that one orb can't solve opens on the two-socket cannon (review, 4 Dec 2026: "yha
+// 2 orbs hongi na, ek se toh ni ho paega"): first two orbs gather the x-terms on one side and the numbers on the other
+// ("5x + 3 = 2x + 12" → "3x = 9"), then one orb frees x (÷3). A volley that leaves x still caged is a good step when x
+// can still be freed with the orbs left in the remaining volleys; otherwise x is still trapped (one retry, then the
+// game shows the way).
 //   eq: as it reads; volleys: sockets per volley; way: the textbook way (shown after a second miss); balls: the 8
 //   orbs in the tray (each fires once: used orbs stay gone for the rest of the round); guide: the tutorial's orb.
 // The levels are never named on screen (the user, 25 Nov 2026: no "Level 2" banner) ----------
 const ROUNDS = [
   // 1) variables on both sides, basic: take 2x from both sides → x = 5
   { eq: '3x = 2x + 5', volleys: [1], way: ['-2x'], balls: ['+2x', '-2x', '+5', '-5', '-3x', '+3x', '/2', '/3'], guide: ['-2x'] },
-  // 2) variables and constants on both sides: −2x → 3x + 3 = 12, then −3, ÷3 → x = 3
-  { eq: '5x + 3 = 2x + 12', volleys: [1, 2], way: ['-2x', '-3', '/3'], balls: ['-3', '+2x', '/3', '-2x', '+3', '-5x', '*3', '-12'] },
-  // 3) the greater x-coefficient on the right: take the smaller (2x) → 9 = 2x − 3, then +3, ÷2 → 6 = x, so x = 6
-  { eq: '2x + 9 = 4x - 3', volleys: [1, 2], way: ['-2x', '+3', '/2'], balls: ['-4x', '+3', '-2x', '/2', '-9', '+2x', '-3', '*2'] },
-  // 4) a negative answer: −5x → −4 = 2x + 2, then −2, ÷2 → −3 = x, so x = −3
-  { eq: '5x - 4 = 7x + 2', volleys: [1, 2], way: ['-5x', '-2', '/2'], balls: ['+4', '-7x', '/2', '-2', '-5x', '+2', '*2', '+5x'] },
+  // 2) variables and constants on both sides: −2x, −3 → 3x = 9, then ÷3 → x = 3
+  { eq: '5x + 3 = 2x + 12', volleys: [2, 1], way: ['-2x', '-3', '/3'], balls: ['-3', '+2x', '/3', '-2x', '+3', '-5x', '*3', '-12'] },
+  // 3) the greater x-coefficient on the right: take the smaller (2x), +3 → 12 = 2x, then ÷2 → 6 = x, so x = 6
+  { eq: '2x + 9 = 4x - 3', volleys: [2, 1], way: ['-2x', '+3', '/2'], balls: ['-4x', '+3', '-2x', '/2', '-9', '+2x', '-3', '*2'] },
+  // 4) a negative answer: −5x, −2 → −6 = 2x, then ÷2 → −3 = x, so x = −3
+  { eq: '5x - 4 = 7x + 2', volleys: [2, 1], way: ['-5x', '-2', '/2'], balls: ['+4', '-7x', '/2', '-2', '-5x', '+2', '*2', '+5x'] },
   // 5) opening brackets: −2x opens the bracket (3x + 6 − 2x) → x + 6 = 10, then −6 → x = 4
   { eq: '3(x + 2) = 2x + 10', volleys: [2], way: ['-2x', '-6'], balls: ['-2', '-6', '/3', '+2x', '-2x', '+6', '-10', '*3'] },
-  // 6) fractional coefficients: ×6 (the LCM of 2 and 3) → 3x + 18 = 2x + 24, then −2x, −18 → x = 6
-  { eq: 'x/2 + 3 = x/3 + 4', volleys: [1, 2], way: ['*6', '-2x', '-18'], balls: ['*2', '-18', '*6', '-2x', '-3', '*3', '+2x', '/6'] },
+  // 6) fractional coefficients: ×6 (the LCM of 2 and 3) → 3x + 18 = 2x + 24, −2x → x + 18 = 24, then −18 → x = 6
+  { eq: 'x/2 + 3 = x/3 + 4', volleys: [2, 1], way: ['*6', '-2x', '-18'], balls: ['*2', '-18', '*6', '-2x', '-3', '*3', '+2x', '/6'] },
 ];
 // ball art from the asset sheet (magenta, pink, green, cyan, coral, blue, yellow, purple) + darker ink for tokens
 const BALL_HEX = ['#e33bf8', '#fb2c91', '#4fbf00', '#00b8d4', '#fd5c53', '#3185fd', '#f2b800', '#a54afb'];
