@@ -907,7 +907,7 @@ function frame(time, deltaMs) {
 // preloads them); the play scene's arrive while the player is on the start screen (Title.exit waits for them,
 // in case Play is tapped first) ----
 const Pics = {
-  TITLE: ['bg_sky', 'sun_glow', 'sun_rays', 'bg_mount', 'bg_trees', 'bg_deck', 't_logo', 't_cannon', 'playbtn', 'x_cry'],
+  TITLE: ['bg_sky', 'bg_mount', 'bg_trees', 'bg_deck', 't_logo', 't_cannon', 'playbtn', 'x_cry'],
   GAME: ['cloud', 'cloud_rim', 'cannon1', 'cannon2', 'cannon1_front', 'cannon2_front', 'rack', 'rack_front', 'fire', 'fire2', 'cage_empty', 'cage_crack', 'hand', 'question_board',
     ...[...new Set(Object.values(OP_ART))].map((i) => `ball_${i}`)], // (the orbs' four colours: OP_ART)
   LATER: ['x_dance', 'cage_broken'], // (wanted only once x is first freed, and at the end: fetched after the rest)

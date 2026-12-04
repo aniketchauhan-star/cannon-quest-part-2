@@ -20,8 +20,6 @@
   document.head.appendChild(l); })();
 </script>
 <link rel="preload" as="image" href="assets/img/bg_sky.webp" fetchpriority="high">
-<link rel="preload" as="image" href="assets/img/sun_glow.webp" fetchpriority="high">
-<link rel="preload" as="image" href="assets/img/sun_rays.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/bg_mount.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/bg_trees.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/img/bg_deck.webp" fetchpriority="high">
@@ -50,23 +48,7 @@ img{-webkit-user-drag:none;user-select:none}
 /* the sunset sky: a smooth gradient, saved at 1/4 size and stretched. The only cloud in the game is the equation's
    (the user removed the painted ones on 19 Nov) */
 #bgSky{left:0;top:0;width:1672px;height:941px}
-/* the setting sun, low between the hills (SUN in src/32_scenery.js places it; the hills' layer is in front, so it
-   sinks behind them): the sky glowing warm round it, its bloom, two counter-turning glare layers (sun_glow /
-   sun_rays: tools/make_sun.py --sunset), a lens streak and the golden disc */
-#bgSun{left:0;top:0;width:0;height:0}
-#bgSun>*{position:absolute;display:block;max-width:none;pointer-events:none}
-#bgSun .sk{left:-850px;top:-850px;width:1700px;height:1700px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,160,.5),rgba(255,196,120,.26) 22%,rgba(255,170,110,.09) 55%,rgba(255,170,110,0))}
-#bgSun .sg{left:-380px;top:-380px;width:760px;height:760px;animation:sglow 5.5s ease-in-out infinite alternate}
-#bgSun .sr{left:-500px;top:-500px;width:1000px;height:1000px;opacity:.5}
-#bgSun .r1{animation:sspin 210s linear infinite,sbreath 4.7s ease-in-out infinite alternate}
-#bgSun .r2{transform:scaleX(-1) rotate(17deg);animation:sspin2 270s linear infinite,sbreath 6.3s -3s ease-in-out infinite alternate-reverse}
-#bgSun .ss{left:-320px;top:-2.5px;width:640px;height:5px;border-radius:50%;opacity:.5;background:linear-gradient(90deg,rgba(255,226,170,0),rgba(255,226,170,.25) 32%,rgba(255,246,214,.85) 50%,rgba(255,226,170,.25) 68%,rgba(255,226,170,0))}
-#bgSun .sd{left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;background:radial-gradient(closest-side,#fff8dc 0,#ffe9a6 62%,rgba(255,214,120,.92) 80%,rgba(255,190,100,.4) 91%,rgba(255,180,90,0) 100%);animation:spulse 3.3s ease-in-out infinite alternate}
-@keyframes sglow{from{opacity:.86}to{opacity:1}}
-@keyframes sspin{to{transform:rotate(360deg)}}
-@keyframes sspin2{from{transform:scaleX(-1) rotate(17deg)}to{transform:scaleX(-1) rotate(377deg)}}
-@keyframes sbreath{from{opacity:.42}to{opacity:.82}}
-@keyframes spulse{to{transform:scale(1.07)}}
+/* no sun: the user took it out (4 Dec 2026); the sky is the picture's own sunset glow */
 /* birds: a few, now and then, in the sky either side of the cloud, never across it, gliding down into the treetops
    or rising out of them (Birds in src/32_scenery.js flies each one; GSAP, so they stop on pause). Each flaps a few
    times, then glides, rising a little on the beats */
@@ -85,10 +67,6 @@ img{-webkit-user-drag:none;user-select:none}
 #bgJungle>i{position:absolute;display:block;pointer-events:none}
 #bgJungle .ms{border-radius:50%;background:radial-gradient(closest-side,rgba(255,222,214,.6),rgba(255,214,206,.3) 55%,rgba(255,214,206,0));animation:mdrift 50s ease-in-out infinite alternate}
 @keyframes mdrift{from{transform:translateX(calc(var(--mx) * -1))}to{transform:translateX(var(--mx))}}
-#bgJungle .sh{transform-origin:50% 0;background:linear-gradient(90deg,rgba(255,247,210,0),rgba(255,247,210,.4) 30%,rgba(255,250,225,.55) 50%,rgba(255,247,210,.4) 70%,rgba(255,247,210,0));
-  -webkit-mask-image:linear-gradient(rgba(0,0,0,0) 0,rgba(0,0,0,0) 30%,#000 56%,rgba(0,0,0,.65) 80%,rgba(0,0,0,0));mask-image:linear-gradient(rgba(0,0,0,0) 0,rgba(0,0,0,0) 30%,#000 56%,rgba(0,0,0,.65) 80%,rgba(0,0,0,0));
-  animation:shb 7s ease-in-out infinite alternate}
-@keyframes shb{from{opacity:.3}to{opacity:.85}}
 /* fireflies: a green-gold glow that drifts up and blinks twice on its way */
 #bgJungle .mt{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;opacity:0;background:radial-gradient(closest-side,#fdffd2,rgba(220,255,120,.8) 40%,rgba(190,255,90,0));animation:mote 9s ease-in-out infinite}
 @keyframes mote{0%{opacity:0;transform:translate(0,0) scale(.6)}22%{opacity:1}36%{opacity:.25}50%{opacity:1}68%{opacity:.85}100%{opacity:0;transform:translate(var(--mx),var(--my)) scale(1)}}
@@ -518,7 +496,7 @@ html:not(.fit) #stage,html:not(.fit) #stageTop{visibility:hidden} /* (until fitS
 <div id="viewport">
   <div id="stage">
     <div id="world" class="title">
-      <div id="bg"><img class="bl" id="bgSky" src="assets/img/bg_sky.webp" alt=""><div class="bl" id="bgSun"></div><img class="bl" id="bgMount" src="assets/img/bg_mount.webp" alt=""><div class="bl" id="bgBirds"></div><img class="bl" id="bgTrees" src="assets/img/bg_trees.webp" alt=""><div class="bl" id="bgJungle"></div><img class="bl" id="bgDeck" src="assets/img/bg_deck.webp" alt=""></div>
+      <div id="bg"><img class="bl" id="bgSky" src="assets/img/bg_sky.webp" alt=""><img class="bl" id="bgMount" src="assets/img/bg_mount.webp" alt=""><div class="bl" id="bgBirds"></div><img class="bl" id="bgTrees" src="assets/img/bg_trees.webp" alt=""><div class="bl" id="bgJungle"></div><img class="bl" id="bgDeck" src="assets/img/bg_deck.webp" alt=""></div>
       <div id="cloud"><i class="chz"></i><img class="cl" src="assets/img/cloud.webp" alt=""><img class="clr" data-src="assets/img/cloud_rim.webp" alt=""><div id="qCard"><span id="qTab"></span></div><div id="eqBox"><div id="eq"></div></div></div>
       <div id="ground"></div>
       <div id="cannon">

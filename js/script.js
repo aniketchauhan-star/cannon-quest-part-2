@@ -1097,7 +1097,7 @@ const CLOUD_FAR = 0.84, CLOUD_HIT = { x: 828, y: 283 }, CLOUD_MID = { x: 828, y:
 // of it, which is as far as these factors ever pull two layers apart (widest phone, camera up at the cloud): keep
 // the steps between them this small, or a layer's hidden edge would show.
 // (the sun moves with the sky, the birds fly between the hills and the trees, the mist / light / leaves go with the trees)
-const PARALLAX = [['#bgSky', 0.62], ['#bgSun', 0.62], ['#bgMount', 0.74], ['#bgBirds', 0.8], ['#bgTrees', 0.88], ['#bgJungle', 0.88]];
+const PARALLAX = [['#bgSky', 0.62], ['#bgMount', 0.74], ['#bgBirds', 0.8], ['#bgTrees', 0.88], ['#bgJungle', 0.88]];
 
 // =====================================================================
 //  CAMERA RIG (docs/GAME_PROMPT.md §7–8). Three parts, added every frame:
@@ -3114,12 +3114,10 @@ const Spot = {
 //  SCENERY: the living background on Part 2's sunset jungle deck (the user's picture, 4 Dec 2026:
 //  art/background/new_background.png, cut into layers by tools/cut_sunset_bg.py). Only transform and opacity move,
 //  almost all in CSS keyframes, so it runs on the compositor thread and never stutters.
-//  • SUN: setting, low in the dip between the hills right of the cloud, half sunk behind them (the hills' layer is
-//    in front). The sky glows warm round it; a golden disc with its bloom and two slowly counter-turning glare
-//    layers (sun_glow / sun_rays, drawn by tools/make_sun.py --sunset).
+//  • NO sun: the user took it out (4 Dec 2026). The sky is the picture's own sunset glow.
 //  • NO painted clouds: the only cloud in the game is the equation's (the user, 19 Nov).
 //  • JUNGLE: warm mist drifting low between the trees, fireflies rising and blinking over the forest, and now and
-//    then a leaf tumbling down from the big trees. (Part 1's noon shafts of sunlight are gone: the sun is too low.)
+//    then a leaf tumbling down from the big trees. (Part 1's shafts of sunlight went with the sun.)
 //  • BIRDS: a small flock (1–3) now and then, in the sky either side of the cloud, into or out of the treetops. They flap a few beats
 //    and glide. GSAP, so they stop with the game on pause; none under reduced motion.
 //  (Part 1's two swaying plants behind the railing are not in this picture, and their wind went with them.)
@@ -3127,7 +3125,6 @@ const Spot = {
 // =====================================================================
 
 // (bg units = the 1672×941 frame)
-const SUN = { x: 1045, y: 386 }; // setting in the dip between the hills (their ridge is at y 381 there), just right of and under the cloud
 // the jungle pieces. Mist: centre, size, how far it drifts each way, seconds per sweep, strength.
 const MIST = [
   { x: 520, y: 520, w: 900, h: 120, mx: 70, T: 52, o: 0.7 },
@@ -3135,9 +3132,6 @@ const MIST = [
   { x: 880, y: 560, w: 1100, h: 130, mx: 50, T: 58, o: 0.55 },
   { x: 150, y: 545, w: 600, h: 110, mx: -40, T: 46, o: 0.5 },
 ];
-// light shafts: from the sun toward these points in the forest (x, y), width. None at sunset: the sun sits on the
-// hills, below the treetops' light (Part 1's: [[1210, 590, 110], [1040, 610, 70], [880, 600, 130], …])
-const SHAFTS = [];
 // where leaves fall from (under the crowns of Part 2's big trees and the sunlit trees beside them): x, y; each falls
 // with its own timing. Sunlit yellow-green and a few golden ones, so they show against the green trees
 const LEAF_FROM = [[130, 440], [330, 445], [470, 450], [560, 455], [1280, 440], [1380, 445], [1460, 455], [1570, 465]];
@@ -3151,16 +3145,6 @@ const scnPiece = (box, cls, css, vars) => {
   box.appendChild(e); return e;
 };
 
-// ---------- SUN ----------
-const Sun = {
-  build() {
-    const el = $('#bgSun'); el.style.left = SUN.x + 'px'; el.style.top = SUN.y + 'px';
-    const add = (tag, cls, src) => { const e = document.createElement(tag); e.className = cls; if (src) { e.src = IMG + src; e.alt = ''; } el.appendChild(e); };
-    add('i', 'sk'); add('img', 'sg', 'sun_glow.webp'); add('img', 'sr r1', 'sun_rays.webp'); add('img', 'sr r2', 'sun_rays.webp');
-    add('i', 'ss'); add('i', 'sd');
-  },
-};
-
 // ---------- JUNGLE ----------
 const Jungle = {
   build() {
@@ -3169,13 +3153,6 @@ const Jungle = {
       left: m.x - m.w / 2 + 'px', top: m.y - m.h / 2 + 'px', width: m.w + 'px', height: m.h + 'px', opacity: m.o,
       animationDuration: m.T + 's', animationDelay: (-m.T * R()).toFixed(2) + 's',
     }, { '--mx': m.mx + 'px' }));
-    SHAFTS.forEach(([tx, ty, w], i) => { // a long soft beam hung from the sun, turned to point at its spot in the forest
-      const dx = tx - SUN.x, dy = ty - SUN.y, len = Math.hypot(dx, dy) * 1.12, ang = (Math.atan2(dy, dx) * 180) / Math.PI - 90;
-      scnPiece(box, 'sh', {
-        left: SUN.x - w / 2 + 'px', top: SUN.y + 'px', width: w + 'px', height: len + 'px', transform: `rotate(${ang.toFixed(2)}deg)`,
-        animationDuration: (6 + i * 1.7).toFixed(1) + 's', animationDelay: (-4 * R()).toFixed(2) + 's',
-      });
-    });
     for (let i = 0; i < 22; i++) { // fireflies over the whole forest, drifting up and wandering a little as they blink
       const T = 7 + R() * 6;
       scnPiece(box, 'mt', {
@@ -3233,9 +3210,9 @@ const Birds = {
 };
 
 const Scenery = {
-  // at boot, before the start screen shows: the sun and the jungle's life; then the birds start
+  // at boot, before the start screen shows: the jungle's life; then the birds start
   build() {
-    Sun.build(); Jungle.build();
+    Jungle.build();
     Birds.start();
   },
   pause(p) { document.body.classList.toggle('scnPause', p); },
@@ -4385,7 +4362,7 @@ function frame(time, deltaMs) {
 // preloads them); the play scene's arrive while the player is on the start screen (Title.exit waits for them,
 // in case Play is tapped first) ----
 const Pics = {
-  TITLE: ['bg_sky', 'sun_glow', 'sun_rays', 'bg_mount', 'bg_trees', 'bg_deck', 't_logo', 't_cannon', 'playbtn', 'x_cry'],
+  TITLE: ['bg_sky', 'bg_mount', 'bg_trees', 'bg_deck', 't_logo', 't_cannon', 'playbtn', 'x_cry'],
   GAME: ['cloud', 'cloud_rim', 'cannon1', 'cannon2', 'cannon1_front', 'cannon2_front', 'rack', 'rack_front', 'fire', 'fire2', 'cage_empty', 'cage_crack', 'hand', 'question_board',
     ...[...new Set(Object.values(OP_ART))].map((i) => `ball_${i}`)], // (the orbs' four colours: OP_ART)
   LATER: ['x_dance', 'cage_broken'], // (wanted only once x is first freed, and at the end: fetched after the rest)

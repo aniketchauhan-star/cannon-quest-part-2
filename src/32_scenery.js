@@ -2,12 +2,10 @@
 //  SCENERY: the living background on Part 2's sunset jungle deck (the user's picture, 4 Dec 2026:
 //  art/background/new_background.png, cut into layers by tools/cut_sunset_bg.py). Only transform and opacity move,
 //  almost all in CSS keyframes, so it runs on the compositor thread and never stutters.
-//  • SUN: setting, low in the dip between the hills right of the cloud, half sunk behind them (the hills' layer is
-//    in front). The sky glows warm round it; a golden disc with its bloom and two slowly counter-turning glare
-//    layers (sun_glow / sun_rays, drawn by tools/make_sun.py --sunset).
+//  • NO sun: the user took it out (4 Dec 2026). The sky is the picture's own sunset glow.
 //  • NO painted clouds: the only cloud in the game is the equation's (the user, 19 Nov).
 //  • JUNGLE: warm mist drifting low between the trees, fireflies rising and blinking over the forest, and now and
-//    then a leaf tumbling down from the big trees. (Part 1's noon shafts of sunlight are gone: the sun is too low.)
+//    then a leaf tumbling down from the big trees. (Part 1's shafts of sunlight went with the sun.)
 //  • BIRDS: a small flock (1–3) now and then, in the sky either side of the cloud, into or out of the treetops. They flap a few beats
 //    and glide. GSAP, so they stop with the game on pause; none under reduced motion.
 //  (Part 1's two swaying plants behind the railing are not in this picture, and their wind went with them.)
@@ -15,7 +13,6 @@
 // =====================================================================
 
 // (bg units = the 1672×941 frame)
-const SUN = { x: 1045, y: 386 }; // setting in the dip between the hills (their ridge is at y 381 there), just right of and under the cloud
 // the jungle pieces. Mist: centre, size, how far it drifts each way, seconds per sweep, strength.
 const MIST = [
   { x: 520, y: 520, w: 900, h: 120, mx: 70, T: 52, o: 0.7 },
@@ -23,9 +20,6 @@ const MIST = [
   { x: 880, y: 560, w: 1100, h: 130, mx: 50, T: 58, o: 0.55 },
   { x: 150, y: 545, w: 600, h: 110, mx: -40, T: 46, o: 0.5 },
 ];
-// light shafts: from the sun toward these points in the forest (x, y), width. None at sunset: the sun sits on the
-// hills, below the treetops' light (Part 1's: [[1210, 590, 110], [1040, 610, 70], [880, 600, 130], …])
-const SHAFTS = [];
 // where leaves fall from (under the crowns of Part 2's big trees and the sunlit trees beside them): x, y; each falls
 // with its own timing. Sunlit yellow-green and a few golden ones, so they show against the green trees
 const LEAF_FROM = [[130, 440], [330, 445], [470, 450], [560, 455], [1280, 440], [1380, 445], [1460, 455], [1570, 465]];
@@ -39,16 +33,6 @@ const scnPiece = (box, cls, css, vars) => {
   box.appendChild(e); return e;
 };
 
-// ---------- SUN ----------
-const Sun = {
-  build() {
-    const el = $('#bgSun'); el.style.left = SUN.x + 'px'; el.style.top = SUN.y + 'px';
-    const add = (tag, cls, src) => { const e = document.createElement(tag); e.className = cls; if (src) { e.src = IMG + src; e.alt = ''; } el.appendChild(e); };
-    add('i', 'sk'); add('img', 'sg', 'sun_glow.webp'); add('img', 'sr r1', 'sun_rays.webp'); add('img', 'sr r2', 'sun_rays.webp');
-    add('i', 'ss'); add('i', 'sd');
-  },
-};
-
 // ---------- JUNGLE ----------
 const Jungle = {
   build() {
@@ -57,13 +41,6 @@ const Jungle = {
       left: m.x - m.w / 2 + 'px', top: m.y - m.h / 2 + 'px', width: m.w + 'px', height: m.h + 'px', opacity: m.o,
       animationDuration: m.T + 's', animationDelay: (-m.T * R()).toFixed(2) + 's',
     }, { '--mx': m.mx + 'px' }));
-    SHAFTS.forEach(([tx, ty, w], i) => { // a long soft beam hung from the sun, turned to point at its spot in the forest
-      const dx = tx - SUN.x, dy = ty - SUN.y, len = Math.hypot(dx, dy) * 1.12, ang = (Math.atan2(dy, dx) * 180) / Math.PI - 90;
-      scnPiece(box, 'sh', {
-        left: SUN.x - w / 2 + 'px', top: SUN.y + 'px', width: w + 'px', height: len + 'px', transform: `rotate(${ang.toFixed(2)}deg)`,
-        animationDuration: (6 + i * 1.7).toFixed(1) + 's', animationDelay: (-4 * R()).toFixed(2) + 's',
-      });
-    });
     for (let i = 0; i < 22; i++) { // fireflies over the whole forest, drifting up and wandering a little as they blink
       const T = 7 + R() * 6;
       scnPiece(box, 'mt', {
@@ -121,9 +98,9 @@ const Birds = {
 };
 
 const Scenery = {
-  // at boot, before the start screen shows: the sun and the jungle's life; then the birds start
+  // at boot, before the start screen shows: the jungle's life; then the birds start
   build() {
-    Sun.build(); Jungle.build();
+    Jungle.build();
     Birds.start();
   },
   pause(p) { document.body.classList.toggle('scnPause', p); },
