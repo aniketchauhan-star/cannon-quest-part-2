@@ -1,0 +1,148 @@
+{
+ "tutFreeX": {
+  "recording": "recordings/1.mp3",
+  "from": 1.95,
+  "to": 3.525,
+  "heard": "let's free ex",
+  "words": [
+   0.09,
+   0.54,
+   0.96
+  ],
+  "cut": "2026-11-20"
+ },
+ "tutTapFire": {
+  "recording": "recordings/1.mp3",
+  "from": 10.545,
+  "to": 11.94,
+  "heard": "now tap fire",
+  "words": [
+   0.07,
+   0.4,
+   0.73
+  ],
+  "cut": "2026-11-20"
+ },
+ "voEndSome": {
+  "recording": "recordings/1.mp3",
+  "from": 38.64,
+  "to": 40.908,
+  "heard": "good try play again to free them all",
+  "words": [
+   0.06,
+   0.33,
+   0.84,
+   1.11,
+   1.44,
+   1.53,
+   1.74,
+   1.92
+  ],
+  "cut": "2026-11-20"
+ },
+ "voFreed1": {
+  "recording": "recordings/1.mp3",
+  "from": 20.235,
+  "to": 22.485,
+  "heard": "boom ex is free",
+  "words": [
+   0.07,
+   0.77,
+   1.25,
+   1.55
+  ],
+  "cut": "2026-11-20"
+ },
+ "voFreed2": {
+  "recording": "recordings/1.mp3",
+  "from": 23.355,
+  "to": 24.345,
+  "heard": "you did it",
+  "words": [
+   0.05,
+   0.38,
+   0.74
+  ],
+  "cut": "2026-11-27"
+ },
+ "voFreed4": {
+  "recording": "recordings/1.mp3",
+  "from": 26.415,
+  "to": 27.675,
+  "heard": "awesome shot",
+  "words": [
+   0.05,
+   0.62
+  ],
+  "cut": "2026-11-20"
+ },
+ "voLast": {
+  "recording": "recordings/1.mp3",
+  "from": 18.27,
+  "to": 20.235,
+  "heard": "last one make it count",
+  "words": [
+   0.09,
+   0.54,
+   0.96,
+   1.32,
+   1.44
+  ],
+  "cut": "2026-11-20"
+ },
+ "voNext1": {
+  "recording": "recordings/1.mp3",
+  "from": 11.94,
+  "to": 13.47,
+  "heard": "here comes the next one",
+  "words": [
+   0.12,
+   0.39,
+   0.69,
+   0.81,
+   1.08
+  ],
+  "cut": "2026-11-20"
+ },
+ "voNext3": {
+  "recording": "recordings/1.mp3",
+  "from": 16.8,
+  "to": 18.27,
+  "heard": "load up and fire",
+  "words": [
+   0.12,
+   0.57,
+   0.75,
+   0.87
+  ],
+  "cut": "2026-11-27"
+ },
+ "voStuck2": {
+  "recording": "recordings/1.mp3",
+  "from": 31.02,
+  "to": 32.67,
+  "heard": "ex is still locked in",
+  "words": [
+   0.12,
+   0.45,
+   0.57,
+   0.81,
+   1.17
+  ],
+  "cut": "2026-11-27"
+ },
+ "voWelcome": {
+  "recording": "recordings/1.mp3",
+  "from": 0.0,
+  "to": 1.95,
+  "heard": "welcome to cannon quest",
+  "words": [
+   0.06,
+   0.66,
+   0.87,
+   1.29
+  ],
+  "cut": "2026-11-20"
+ },
+ "_about": "Where each voice clip in assets/VO/en/ came from: written by tools/vo_split.py as it cuts a person's recording. 'words': when each word of the caption starts, in s from the clip's start. build.sh lists only the clips that are here."
+}
