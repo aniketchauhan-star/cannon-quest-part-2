@@ -1,5 +1,5 @@
 CANNON QUEST: THE VOICE SCRIPT: UPDATE ONLY
-14 lines, about 1 minute to read
+13 lines, about 60 seconds to read
 
 Every line in the game is said in one real person's voice: yours, or a teammate's. No AI voice.
 These are only the update's lines (every line of the game: docs/VO_RECORD.txt).
@@ -48,19 +48,16 @@ THE LINES
  9. Not quite! Try again.
     (the shot missed: the same equation comes back for one more try (no hint: the player works it out again); warm and encouraging)
 
-10. Watch how it’s done.
-    (the second try missed too: the game shows the way, firing the right orbs itself; calm and clear, like showing a friend)
-
-11. Amazing! You freed x every time!
+10. Amazing! You freed x every time!
     (the end: the player freed x every time; big and happy: celebrate!)
 
-12. Great job! You freed x in most rounds.
+11. Great job! You freed x in most rounds.
     (the end: the player freed x most times; big and happy: celebrate!)
 
-13. Good step! Keep going.
+12. Good step! Keep going.
     (a good step: x is not free yet, but the shot was right; the next volley comes; warm and encouraging)
 
-14. Nice move! Now the next step.
+13. Nice move! Now the next step.
     (a good step: x is not free yet, but the shot was right; the next volley comes; warm and encouraging)
 
 (Then: ~/.cache/crown-quest/venv/bin/python tools/vo_split.py recordings/<file> update, and ./build.sh.)

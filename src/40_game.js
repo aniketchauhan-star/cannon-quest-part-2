@@ -575,11 +575,10 @@ async function retry(sid, start, keep) {
 // …and still stuck after the retry: the game shows the way, step by step ("then show the correct path step by step
 // before moving on"), from where the volley began, through every volley left. The equation and the orbs go back; the
 // orbs that free x (the round's textbook way where it can: findWay) glow and fly into the cannon one by one, it fires
-// them, and every step plays as a normal shot, down to x freed (that x doesn't count)
+// them, and every step plays as a normal shot, down to x freed (that x doesn't count). No "Watch how" banner or line
+// (the user, 7 Dec 2026: "no need of watch how"): the shown way speaks for itself
 async function showHow(sid, start, keep, v) {
   const R = ROUNDS[G.idx], budget = (w) => R.volleys.slice(w).reduce((a, n) => a + n, 0);
-  Note.banner(T('chipWatch'), '', 2);
-  VO.sayAfter('voShowHow', 0.3);
   G.sockets = G.sockets.map(() => null); G.eq = start;
   await Promise.all([rewindEq(start), Rack.restore(keep)]);
   const path = findWay(R, start, Rack.balls.filter((b) => b.where === 'rack').map((b) => b.op.label), budget(v)) || [];

@@ -20,7 +20,6 @@
     "voStuck1",
     "voRetry",
     "voStuck2",
-    "voShowHow",
     "voStep1",
     "voStep2",
     "voEndAll",
@@ -38,8 +37,7 @@
       "tutTapFire"
     ],
     "review": [
-      "voRetry",
-      "voShowHow"
+      "voRetry"
     ],
     "update": [
       "tutEquation",
@@ -51,7 +49,6 @@
       "voFreed3",
       "voStuck1",
       "voRetry",
-      "voShowHow",
       "voEndAll",
       "voEndMost",
       "voStep1",
@@ -81,7 +78,6 @@
     "voEndMost": "the end: the player freed x most times",
     "voEndSome": "the end: the player freed x only a few times",
     "voRetry": "the shot missed: the same equation comes back for one more try (no hint: the player works it out again)",
-    "voShowHow": "the second try missed too: the game shows the way, firing the right orbs itself",
     "voStep1": "a good step: x is not free yet, but the shot was right; the next volley comes",
     "voStep2": "a good step: x is not free yet, but the shot was right; the next volley comes"
   },
@@ -108,7 +104,6 @@
     "voEndMost": "cheer",
     "voEndSome": "warm",
     "voRetry": "warm",
-    "voShowHow": "teach",
     "voStep1": "warm",
     "voStep2": "warm"
   },

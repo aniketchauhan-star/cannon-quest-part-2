@@ -1,5 +1,5 @@
 CANNON QUEST: THE VOICE SCRIPT
-25 lines, about 2 minutes to read
+24 lines, about 2 minutes to read
 
 Every line in the game is said in one real person's voice: yours, or a teammate's. No AI voice.
 
@@ -76,22 +76,19 @@ THE LINES
 19. x is still locked in!
     (the retry missed too: x is still in the cage (the game shows the way next); gentle and kind, never like "wrong")
 
-20. Watch how it’s done.
-    (the second try missed too: the game shows the way, firing the right orbs itself; calm and clear, like showing a friend)
-
-21. Good step! Keep going.
+20. Good step! Keep going.
     (a good step: x is not free yet, but the shot was right; the next volley comes; warm and encouraging)
 
-22. Nice move! Now the next step.
+21. Nice move! Now the next step.
     (a good step: x is not free yet, but the shot was right; the next volley comes; warm and encouraging)
 
-23. Amazing! You freed x every time!
+22. Amazing! You freed x every time!
     (the end: the player freed x every time; big and happy: celebrate!)
 
-24. Great job! You freed x in most rounds.
+23. Great job! You freed x in most rounds.
     (the end: the player freed x most times; big and happy: celebrate!)
 
-25. Good try! Play again to free them all.
+24. Good try! Play again to free them all.
     (the end: the player freed x only a few times; warm and encouraging)
 
 (Made by: python3 tools/vo_split.py --script, from tools/vo_lines.json and locales/locales.json.)
